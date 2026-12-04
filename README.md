@@ -42,14 +42,13 @@ Cada fase tem sua própria paleta, céu, pedras e grama — nada de reaproveitar
 
 ## Como o jogo foi desenvolvido
 
-Este projeto nasceu como um exercício de **engenharia reversa de front-end**. O ponto de partida foi um jogo HTML de exemplo ("Ilhas do Vento") entregue como um arquivo único de ~210 linhas, com o motor e os sprites empacotados juntos.
+O projeto começou pela decisão de formato: **um arquivo só**. Sem build, sem bundler, sem dependências — o jogo inteiro cabe em `index.html` e abre com dois cliques, o que facilita hospedar no GitHub Pages e ler o código de ponta a ponta.
 
 O processo foi:
 
-1. **Ler o código-fonte em vez de tratá-lo como caixa-preta.** O arquivo foi separado em três partes: o HTML/estrutura, o CSS embutido e o motor em JavaScript. Os dois primeiros blobs `base64` do original eram as imagens do lobo e do pato — ou seja, o "motor" era o resto.
-2. **Extrair o modelo do motor antes de reescrever qualquer coisa.** Anotei as constantes e os sistemas que definiam o "feel" do jogo:
+1. **Ajustar a física antes de qualquer arte.** Em plataforma 2D, o "feel" vem de um punhado de constantes calibradas: pulo com peso, pouso firme e nada de escorregar demais. Estes são os valores que definem o controle do pato:
 
-   | Sistema | Valor no original (mantido) |
+   | Sistema | Valor |
    | --- | --- |
    | Gravidade | `0,53 px/frame²` |
    | Velocidade de queda máxima | `15 px/frame` |
@@ -61,18 +60,20 @@ O processo foi:
    | Colisão | AABB contra retângulos de chão e plataformas |
    | Vento | `-1,45` de sustentação por frame, teto de `-10` |
 
-3. **Reescrever o conteúdo, preservar a física.** A física é o que faz um jogo de plataforma parecer bom; o tema é o que muda. Então mantive os números, o laço de tempo fixo, a câmera com *lerp* e o salvamento de fase — e troquei tudo o que é visual e narrativo.
+   O detalhe que mais mudou a sensação de controle foi o *coyote time*: aceitar o pulo por 7 frames depois de sair da plataforma perdoa o erro de timing sem deixar o pulo "grudado". Já a corrente de vento aplica sustentação contínua, o que dá ao jogador um segundo jeito de ganhar altura além do pulo.
 
-4. **Redesenhar os atores em canvas vetorial.** Em vez de recortar/embutir imagens, o pato e o lobo passaram a ser desenhados por código (`drawDuck`, `drawWolf`), com paletas próprias:
+2. **Modelar cada fase como dado, não como código.** Cada ilha é um objeto no array `stages`: céu, pedra, grama, plataformas, correntes de vento, bichos, cristais, checkpoint e portal. Fase nova é objeto novo, sem tocar na lógica — foi assim que as três ilhas ganharam paletas e layouts bem diferentes usando o mesmo motor.
+
+3. **Desenhar os atores em canvas vetorial.** Em vez de recortar/embutir imagens, o pato e o lobo passaram a ser desenhados por código (`drawDuck`, `drawWolf`), com paletas próprias:
 
    - **Pato**: corpo `#ffe066`, asa `#ffd24d`, bico `#ff8c3a`, pés `#f2a03d` — amarelo quente, muito contraste contra os três céus.
    - **Lobo**: pelagem `#5a6a90`, sombra `#3f4a68`, barriga `#c9d3e8`, olhos `#ff4d5a` — azul-ardósia frio, para não competir com o amarelo do herói nem se confundir com ele.
 
    Separar herói e chefe por **matiz** (quente × frio), e não só por forma, foi uma decisão de legibilidade: em tela pequena e em movimento, cor é o que identifica o personagem primeiro.
 
-5. **Desenhar animação a partir de estado, não de sprites.** O pato inclina no ar conforme a velocidade vertical, balança ao andar, mexe as patas no ritmo do passo e abre a asa no início do pulo. Tudo derivado de `vx`, `vy`, `ground` e do contador de frames — sem folha de sprites.
+4. **Animar a partir de estado, não de sprites.** O pato inclina no ar conforme a velocidade vertical, balança ao andar, mexe as patas no ritmo do passo e abre a asa no início do pulo. Tudo derivado de `vx`, `vy`, `ground` e do contador de frames — sem folha de sprites.
 
-6. **Fechar em um arquivo só, com acessibilidade.** Nenhuma requisição de rede, nenhuma fonte externa. O canvas tem `aria-label`, a mensagem de status usa `role="status"`, os botões têm `:focus-visible`, e o jogo funciona com teclado **ou** toque (`pointer events` com captura de ponteiro, o que evita o "dedo preso" ao arrastar para fora do botão).
+5. **Fechar tudo em um arquivo só, com acessibilidade.** Nenhuma requisição de rede, nenhuma fonte externa. O canvas tem `aria-label`, a mensagem de status usa `role="status"`, os botões têm `:focus-visible`, e o jogo funciona com teclado **ou** toque (`pointer events` com captura de ponteiro, o que evita o "dedo preso" ao arrastar para fora do botão).
 
 ### Estrutura do código
 
